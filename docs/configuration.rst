@@ -338,6 +338,9 @@ Alias-level keys
    * - :ref:`conf_alias_shell`
      - 2.6.0
      - Override container shell path
+   * - :ref:`conf_alias_hooks`
+     - 2.14.X
+     - Override hook scripts run during startup
    * - :ref:`conf_alias_entrypoint`
      - 2.4.0
      - Override container ENTRYPOINT path
@@ -453,6 +456,30 @@ Aliases can extend or override the top-level ``volumes``:
           /var/lib/bar: /example/bar
         script:
           - ls -l /var/lib/foo /var/lib/bar
+
+
+.. _conf_alias_hooks:
+
+``hooks``
+---------
+Aliases can override the top-level ``hooks`` using the same syntax. An alias's
+hooks replaces both the user and root hooks, even if the alias only defines one
+of them.
+
+Example:
+
+.. code-block:: yaml
+
+    aliases:
+      example:
+        hooks:
+          root:
+            script:
+              - 'echo "HOOK: This runs before we switch users"'
+              - id
+          user: 'echo "HOOK: After switching users, uid=$(id -u) gid=$(id -g)"'
+        script:
+          - echo "Executing the alias script"
 
 
 .. _conf_alias_shell:
