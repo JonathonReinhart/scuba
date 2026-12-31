@@ -312,7 +312,7 @@ class ScubaDive:
         return os.path.join(self.__scubadir_contpath, name)
 
     def __generate_hook_script(self, name: str, shell: str) -> None:
-        script = self.config.hooks.get(name)
+        script = self.context.hooks.get(name)
         if not script:
             return
 
@@ -378,6 +378,7 @@ class ScubaContext:
     volumes: dict[Path, ScubaVolume]
     shell: str
     docker_args: list[str]
+    hooks: dict[str, list[str]]
     script: list[str] | None = None  # TODO: drop None type?
     entrypoint: str | None = None
     as_root: bool = False
@@ -404,6 +405,7 @@ class ScubaContext:
         image = None
         shell = None
         script = None
+        hooks = cfg.hooks
         entrypoint = cfg.entrypoint
         environment = copy.copy(cfg.environment)
         docker_args = copy.copy(cfg.docker_args) or []
@@ -426,6 +428,8 @@ class ScubaContext:
                     shell = alias.shell
                 if alias.as_root:
                     as_root = True
+                if alias.hooks:
+                    hooks = alias.hooks
 
                 if isinstance(alias.docker_args, OverrideMixin) or docker_args is None:
                     docker_args = cast(list[str], alias.docker_args)
@@ -481,4 +485,5 @@ class ScubaContext:
             docker_args=docker_args,
             volumes=volumes,
             as_root=as_root,
+            hooks=hooks,
         )

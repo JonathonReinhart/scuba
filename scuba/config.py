@@ -293,6 +293,18 @@ def _process_environment(node: CfgNode, name: str) -> Environment:
     return result
 
 
+def _process_hooks(data: CfgData) -> dict[str, list[str]]:
+    hooks = {}
+    for name in (
+        "user",
+        "root",
+    ):
+        node = data.get("hooks", {}).get(name)
+        if node:
+            hooks[name] = _process_script_node(node, name)
+    return hooks
+
+
 def _get_nullable_str(data: dict[str, Any], key: str) -> str | None:
     # N.B. We can't use data.get() here, because that might return
     # None, leading to ambiguity between the key being absent or set
@@ -523,6 +535,7 @@ class ScubaAlias:
     as_root: bool = False
     docker_args: list[str] | None = None
     volumes: dict[Path, ScubaVolume] | None = None
+    hooks: dict[str, list[str]] | None = None
 
     @classmethod
     def from_dict(cls, name: str, node: CfgNode, scuba_root: Path | None) -> ScubaAlias:
@@ -541,6 +554,7 @@ class ScubaAlias:
                 as_root=bool(node.get("root")),
                 docker_args=_get_docker_args(node),
                 volumes=_get_volumes(node, scuba_root),
+                hooks=_process_hooks(node),
             )
 
         return cls(name=name, script=script)
@@ -588,7 +602,7 @@ class ScubaConfig:
         self.docker_args = _get_docker_args(data)
         self.volumes = _get_volumes(data, scuba_root)
         self.aliases = self._load_aliases(data, scuba_root)
-        self.hooks = self._load_hooks(data)
+        self.hooks = _process_hooks(data)
         self.environment = _process_environment(data.get("environment"), "environment")
 
     def _load_aliases(
@@ -600,17 +614,6 @@ class ScubaConfig:
                 raise ConfigError("Alias names cannot contain spaces")
             aliases[name] = ScubaAlias.from_dict(name, node, scuba_root)
         return aliases
-
-    def _load_hooks(self, data: CfgData) -> dict[str, list[str]]:
-        hooks = {}
-        for name in (
-            "user",
-            "root",
-        ):
-            node = data.get("hooks", {}).get(name)
-            if node:
-                hooks[name] = _process_script_node(node, name)
-        return hooks
 
     @property
     def image(self) -> str:
